@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>KanbanFlow</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary px-3 py-3">
+
+    <a class="navbar-brand fw-bold" href="/workspaces.html">
+        <i class="bi bi-kanban me-2"></i>KanbanFlow
+    </a>
+
+    <div class="d-flex align-items-center gap-3 text-white">
+
+        <i class="bi bi-person-circle fs-4"></i>
+
+        <span id="currentUserName"></span>
+
+        <form action="/logout" method="post" class="m-0">
+
+            <input type="hidden" id="logoutCsrf" name="_csrf">
+
+            <button id="logoutButton"
+                    type="submit"
+                    class="btn btn-outline-light btn-sm"
+                    disabled>
+
+                <i class="bi bi-box-arrow-right"></i>
+                Đăng xuất
+
+            </button>
+
+        </form>
+
+    </div>
+
+</nav>
+
+<div class="container-fluid">
+
+    <div class="row">
+
+        <!-- Sidebar -->
+
+        <aside class="col-md-3 col-lg-2 bg-white border-end min-vh-100 p-3">
+
+            <small class="text-secondary fw-bold">
+                QUẢN LÝ
+            </small>
+
+            <div class="nav nav-pills flex-column gap-2 mt-3">
+
+                <a href="/workspaces.html"
+                   id="workspacesMenu"
+                   class="nav-link active d-none">
+
+                    <i class="bi bi-grid me-2"></i>
+                    Workspaces
+
+                </a>
+
+                <a href="/projects.html"
+                   id="projectsMenu"
+                   class="nav-link d-none">
+
+                    <i class="bi bi-folder me-2"></i>
+                    Projects
+
+                </a>
+
+                <a href="/kanban.html"
+                   id="kanbanButton"
+                   class="nav-link d-none">
+
+                    <i class="bi bi-kanban me-2"></i>
+                    Kanban Board
+
+                </a>
+
+                <a href="/my-tasks.html"
+                   id="myTasksButton"
+                   class="nav-link d-none">
+
+                    <i class="bi bi-list-task me-2"></i>
+                    My Tasks
+
+                </a>
+
+                <a href="/users.html"
+                   class="nav-link text-dark admin-only d-none">
+
+                    <i class="bi bi-people me-2"></i>
+                    Users
+
+                </a>
+
+                <a href="/dashboard.html"
+   id="dashboardButton"
+   class="nav-link text-dark">
+
+    <i class="bi bi-bar-chart me-2"></i>
+    Dashboard
+
+</a>
+
+                <button type="button"
+                        id="settingsButton"
+                        class="nav-link text-start admin-only d-none">
+
+                    <i class="bi bi-gear me-2"></i>
+                    Settings – Cài đặt
+
+                </button>
+
+            </div>
+
+            <hr>
+
+            <small class="text-secondary">
+                TÀI KHOẢN
+            </small>
+
+            <div class="mt-3">
+
+                <div id="sidebarName"
+                     class="fw-bold"></div>
+
+                <div id="sidebarRole"
+                     class="text-secondary small"></div>
+
+                <div id="sidebarPosition"
+                     class="text-secondary small"></div>
+
+            </div>
+
+        </aside>
+
+        <!-- Nội dung chính -->
+
+        <main class="col-md-9 col-lg-10 p-4">
+
+            <div id="message" class="alert d-none"></div>
+
+            <!-- Giao diện dành cho CLIENT -->
+
+            <div id="clientPanel" class="d-none">
+
+                <h2 id="clientTitle" class="fw-bold">
+                    Kanban Board
+                </h2>
+
+                <p class="text-secondary">
+                    Theo dõi tiến độ dự án
+                </p>
+
+                <div class="alert alert-info">
+
+                    <i class="bi bi-eye me-2"></i>
+                    Bạn đang sử dụng chế độ chỉ xem.
+
+                </div>
+
+                <div class="card border-0 shadow-sm">
+
+                    <div class="card-body text-center py-5">
+
+                        <i id="clientIcon"
+                           class="bi bi-kanban fs-1 text-primary"></i>
+
+                        <h4 id="clientFeatureTitle" class="mt-3">
+                            Kanban Board
+                        </h4>
+
+                        <p id="clientMessage" class="text-secondary">
+                            Chức năng Kanban Board đang được phát triển.
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Giao diện quản lý Workspace -->
+
+            <div id="workspacePanel" class="d-none">
+
+                <div class="d-flex justify-content-between
+                            align-items-center flex-wrap gap-3 mb-4">
+
+                    <div>
+
+                        <h2 class="fw-bold">Workspaces</h2>
+
+                        <p class="text-secondary mb-0">
+                            Quản lý không gian làm việc
+                        </p>
+
+                    </div>
+
+                    <button id="createButton"
+                            class="btn btn-primary d-none admin-only">
+
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Tạo Workspace
+
+                    </button>
+
+                </div>
+
+                <!-- Thống kê -->
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-4">
+
+                        <div class="card border-0 shadow-sm">
+
+                            <div class="card-body">
+
+                                <small class="text-secondary">
+                                    Workspace hoạt động
+                                </small>
+
+                                <h3 id="workspaceCount"
+                                    class="fw-bold text-primary mt-2">
+                                    0
+                                </h3>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="card border-0 shadow-sm">
+
+                            <div class="card-body">
+
+                                <small class="text-secondary">
+                                    Lượt thành viên
+                                </small>
+
+                                <h3 id="memberCount"
+                                    class="fw-bold text-success mt-2">
+                                    0
+                                </h3>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-4">
+
+                        <div class="card border-0 shadow-sm">
+
+                            <div class="card-body">
+
+                                <small class="text-secondary">
+                                    Quyền hệ thống
+                                </small>
+
+                                <h3 id="roleCount"
+                                    class="fw-bold mt-2">
+                                    -
+                                </h3>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Tìm kiếm -->
+
+                <div class="d-flex flex-wrap gap-2 mb-4">
+
+                    <div class="input-group flex-grow-1">
+
+                        <span class="input-group-text bg-white">
+                            <i class="bi bi-search"></i>
+                        </span>
+
+                        <input type="search"
+                               id="searchInput"
+                               class="form-control"
+                               placeholder="Tìm kiếm Workspace...">
+
+                    </div>
+
+                    <button id="activeButton"
+                            class="btn btn-primary">
+
+                        <i class="bi bi-grid me-1"></i>
+                        Hoạt động
+
+                    </button>
+
+                    <button id="deletedButton"
+                            class="btn btn-outline-secondary d-none admin-only">
+
+                        <i class="bi bi-trash me-1"></i>
+                        Thùng rác
+
+                    </button>
+
+                </div>
+
+                <div id="workspaceList" class="row g-4"></div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- Modal tạo và chỉnh sửa Workspace -->
+
+<div class="modal fade" id="workspaceModal" tabindex="-1">
+
+    <div class="modal-dialog modal-dialog-centered">
+
+        <form id="workspaceForm" class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 id="modalTitle" class="modal-title">
+                    Tạo Workspace
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="workspaceId">
+
+                <div class="mb-3">
+
+                    <label for="workspaceName" class="form-label">
+                        Tên Workspace
+                    </label>
+
+                    <input type="text"
+                           id="workspaceName"
+                           class="form-control"
+                           maxlength="150"
+                           required>
+
+                </div>
+
+                <div class="mb-3">
+
+                    <label for="workspaceDescription" class="form-label">
+                        Mô tả
+                    </label>
+
+                    <textarea id="workspaceDescription"
+                              class="form-control"
+                              rows="4"
+                              maxlength="2000"></textarea>
+
+                </div>
+
+                <div id="formMessage"
+                     class="alert alert-danger d-none"></div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Hủy
+                </button>
+
+                <button type="submit" class="btn btn-primary">
+
+                    <i class="bi bi-check-lg"></i>
+                    Lưu Workspace
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- Modal quản lý thành viên -->
+
+<div class="modal fade" id="memberModal" tabindex="-1">
+
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <div>
+
+                    <h5 class="modal-title">
+                        Thành viên Workspace
+                    </h5>
+
+                    <small id="memberWorkspaceName"
+                           class="text-secondary"></small>
+
+                </div>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div id="memberMessage"
+                     class="alert d-none"></div>
+
+                <div id="addMemberSection"
+                     class="d-none admin-only mb-4">
+
+                    <label class="form-label fw-bold">
+                        Thêm thành viên
+                    </label>
+
+                    <div class="input-group">
+
+                        <select id="availableUsers"
+                                class="form-select"
+                                disabled>
+
+                            <option value="">
+                                Chọn người dùng
+                            </option>
+
+                        </select>
+
+                        <button id="addMemberButton"
+                                class="btn btn-primary"
+                                disabled>
+
+                            <i class="bi bi-person-plus"></i>
+                            Thêm
+
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+
+                            <tr>
+                                <th>Họ tên</th>
+                                <th>Email</th>
+                                <th>Chức vụ</th>
+                                <th>Ngày tham gia</th>
+                                <th>Trạng thái</th>
+                                <th>Thao tác</th>
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="memberList"></tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Đóng
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- Modal Settings dành riêng cho ADMIN -->
+
+<div class="modal fade" id="settingsModal" tabindex="-1">
+
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+
+                    <i class="bi bi-gear me-2"></i>
+                    Cài đặt hệ thống
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div class="alert alert-info">
+
+                    Các nhóm cấu hình dành riêng cho ADMIN.
+                    Chức năng lưu cấu hình chưa được triển khai.
+
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <h6>
+
+                                    <i class="bi bi-gear text-primary me-2"></i>
+                                    General Settings
+
+                                </h6>
+
+                                <p class="text-secondary small">
+                                    Tên hệ thống, logo và ngôn ngữ
+                                </p>
+
+                                <small class="text-secondary">
+                                    Chưa triển khai
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <h6>
+
+                                    <i class="bi bi-shield-lock text-primary me-2"></i>
+                                    Security
+
+                                </h6>
+
+                                <p class="text-secondary small">
+                                    Mật khẩu và phiên đăng nhập
+                                </p>
+
+                                <small class="text-secondary">
+                                    Chưa triển khai
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <h6>
+
+                                    <i class="bi bi-folder text-primary me-2"></i>
+                                    Project Settings
+
+                                </h6>
+
+                                <p class="text-secondary small">
+                                    Cấu hình dự án mặc định
+                                </p>
+
+                                <small class="text-secondary">
+                                    Chưa triển khai
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <h6>
+
+                                    <i class="bi bi-kanban text-primary me-2"></i>
+                                    Kanban Settings
+
+                                </h6>
+
+                                <p class="text-secondary small">
+                                    Cấu hình các cột Kanban mặc định
+                                </p>
+
+                                <small class="text-secondary">
+                                    Chưa triển khai
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <h6>
+
+                                    <i class="bi bi-list-task text-primary me-2"></i>
+                                    Issue Settings
+
+                                </h6>
+
+                                <p class="text-secondary small">
+                                    Loại công việc và mức độ ưu tiên
+                                </p>
+
+                                <small class="text-secondary">
+                                    Chưa triển khai
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <h6>
+
+                                    <i class="bi bi-bell text-primary me-2"></i>
+                                    Notifications
+
+                                </h6>
+
+                                <p class="text-secondary small">
+                                    Cấu hình thông báo hệ thống
+                                </p>
+
+                                <small class="text-secondary">
+                                    Chưa triển khai
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <div class="card h-100">
+
+                            <div class="card-body">
+
+                                <h6>
+
+                                    <i class="bi bi-info-circle text-primary me-2"></i>
+                                    System Information
+
+                                </h6>
+
+                                <p class="text-secondary small">
+                                    Thông tin phiên bản hệ thống
+                                </p>
+
+                                <small class="text-secondary">
+                                    Chưa triển khai
+                                </small>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+                    Đóng
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+
+<script src="/js/workspaces.js?v=viewer-final-5"></script>
+
+<script src="/js/notification-navbar.js?v=1"></script>
+
+<script src="/js/notifications.js?v=1"></script>
+
+</body>
+
+</html>

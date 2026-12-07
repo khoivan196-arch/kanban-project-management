@@ -1,0 +1,2353 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Kanban Board | KanbanFlow</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary px-3 py-3">
+
+    <a href="/workspaces.html"
+       class="navbar-brand fw-bold">
+
+        <i class="bi bi-kanban me-2"></i>
+        KanbanFlow
+
+    </a>
+
+    <div class="d-flex align-items-center gap-3 text-white">
+
+        <i class="bi bi-person-circle fs-4"></i>
+
+        <span id="currentUserName"></span>
+
+        <form action="/logout" method="post" class="m-0">
+
+            <input type="hidden"
+                   id="logoutCsrf"
+                   name="_csrf">
+
+            <button type="submit"
+                    id="logoutButton"
+                    class="btn btn-outline-light btn-sm"
+                    disabled>
+
+                <i class="bi bi-box-arrow-right"></i>
+                Đăng xuất
+
+            </button>
+
+        </form>
+
+    </div>
+
+</nav>
+
+<div class="container-fluid">
+
+    <div class="row">
+
+        <aside class="col-md-3 col-lg-2 bg-white border-end min-vh-100 p-3">
+
+            <small class="text-secondary fw-bold">
+                QUẢN LÝ
+            </small>
+
+            <div class="nav nav-pills flex-column gap-2 mt-3">
+
+                <a href="/workspaces.html"
+                   class="nav-link staff-only d-none">
+
+                    <i class="bi bi-grid me-2"></i>
+                    Workspaces
+
+                </a>
+
+                <a href="/projects.html"
+                   class="nav-link staff-only d-none">
+
+                    <i class="bi bi-folder me-2"></i>
+                    Projects
+
+                </a>
+
+                <a href="/kanban.html"
+                   class="nav-link active">
+
+                    <i class="bi bi-kanban me-2"></i>
+                    Kanban Board
+
+                </a>
+
+                <a href="/my-tasks.html"
+   class="nav-link d-none"
+   id="myTasksButton">
+
+    <i class="bi bi-list-task me-2"></i>
+    My Tasks
+
+</a>
+
+                <a href="/users.html"
+                   class="nav-link text-dark admin-only d-none">
+
+                    <i class="bi bi-people me-2"></i>
+                    Users
+
+                </a>
+
+                <button class="nav-link text-start"
+                        data-future="Dashboard">
+
+                    <i class="bi bi-bar-chart me-2"></i>
+                    Dashboard
+
+                </button>
+
+                <a href="/workspaces.html"
+                   class="nav-link admin-only d-none">
+
+                    <i class="bi bi-gear me-2"></i>
+                    Settings
+
+                </a>
+
+            </div>
+
+            <hr>
+
+            <small class="text-secondary">
+                TÀI KHOẢN
+            </small>
+
+            <div id="sidebarName"
+                 class="fw-bold mt-3"></div>
+
+            <div id="sidebarRole"
+                 class="text-secondary small"></div>
+
+        </aside>
+
+        <main class="col-md-9 col-lg-10 p-4">
+
+            <div id="message"
+                 class="alert d-none"></div>
+
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                   <div class="d-flex align-items-center flex-wrap gap-2">
+
+    <h2 class="fw-bold mb-0">
+        Kanban Board
+    </h2>
+
+    <span id="realtimeStatus"
+          class="badge text-bg-secondary">
+
+        ● Đang kết nối
+
+    </span>
+
+</div>
+
+                    <p id="projectName"
+                       class="text-secondary mb-0">
+
+                        Chọn dự án để bắt đầu
+
+                    </p>
+
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <button type="button"
+                            id="manageLabelsButton"
+                            class="btn btn-outline-primary d-none">
+
+                        <i class="bi bi-tags me-1"></i>
+                        Quản lý nhãn
+
+                    </button>
+
+                    <button type="button"
+                            id="createButton"
+                            class="btn btn-primary d-none">
+
+                        <i class="bi bi-plus-lg me-1"></i>
+                        Tạo công việc
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Bộ lọc công việc -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between
+                                align-items-center flex-wrap gap-2 mb-3">
+
+                        <h6 class="fw-bold mb-0">
+
+                            <i class="bi bi-funnel me-2"></i>
+                            Bộ lọc công việc
+
+                        </h6>
+
+                        <button type="button"
+                                id="clearFiltersButton"
+                                class="btn btn-outline-secondary btn-sm"
+                                disabled>
+
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Xóa bộ lọc
+
+                        </button>
+
+                    </div>
+
+                    <div class="row g-3">
+
+                        <!-- Lọc theo dự án -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="projectSelect"
+                                   class="form-label">
+
+                                Dự án
+
+                            </label>
+
+                            <select id="projectSelect"
+                                    class="form-select">
+
+                                <option value="">
+                                    Chọn dự án
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Tìm kiếm công việc -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="searchInput"
+                                   class="form-label">
+
+                                Tìm kiếm công việc
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text">
+
+                                    <i class="bi bi-search"></i>
+
+                                </span>
+
+                                <input type="search"
+                                       id="searchInput"
+                                       class="form-control"
+                                       placeholder="Tên hoặc mã công việc">
+
+                            </div>
+
+                        </div>
+
+                        <!-- Lọc theo độ ưu tiên -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="priorityFilter"
+                                   class="form-label">
+
+                                Độ ưu tiên
+
+                            </label>
+
+                            <select id="priorityFilter"
+                                    class="form-select">
+
+                                <option value="">
+                                    Tất cả độ ưu tiên
+                                </option>
+
+                                <option value="HIGHEST">
+                                    Highest
+                                </option>
+
+                                <option value="HIGH">
+                                    High
+                                </option>
+
+                                <option value="MEDIUM">
+                                    Medium
+                                </option>
+
+                                <option value="LOW">
+                                    Low
+                                </option>
+
+                                <option value="LOWEST">
+                                    Lowest
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Lọc theo nhãn -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="labelFilter"
+                                   class="form-label">
+
+                                Nhãn công việc
+
+                            </label>
+
+                            <select id="labelFilter"
+                                    class="form-select">
+
+                                <option value="">
+                                    Tất cả nhãn
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Lọc theo người thực hiện -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="assigneeFilter"
+                                   class="form-label">
+
+                                Người thực hiện
+
+                            </label>
+
+                            <select id="assigneeFilter"
+                                    class="form-select"
+                                    disabled>
+
+                                <option value="">
+                                    Tất cả thành viên
+                                </option>
+
+                                <option value="ME">
+                                    Công việc của tôi
+                                </option>
+
+                                <option value="UNASSIGNED">
+                                    Chưa phân công
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- Lọc theo Deadline -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="deadlineFilter"
+                                   class="form-label">
+
+                                Deadline
+
+                            </label>
+
+                            <select id="deadlineFilter"
+                                    class="form-select"
+                                    disabled>
+
+                                <option value="">
+                                    Tất cả thời hạn
+                                </option>
+
+                                <option value="OVERDUE">
+                                    Quá hạn
+                                </option>
+
+                                <option value="TODAY">
+                                    Đến hạn hôm nay
+                                </option>
+
+                                <option value="NEXT_7_DAYS">
+                                    Trong 7 ngày tới
+                                </option>
+
+                                <option value="NO_DEADLINE">
+                                    Chưa có deadline
+                                </option>
+
+                                <option value="COMPLETED">
+                                    Đã hoàn thành
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <div id="viewerMessage"
+                 class="alert alert-info d-none">
+
+                <i class="bi bi-eye me-2"></i>
+
+                Bạn đang sử dụng chế độ chỉ xem.
+
+            </div>
+
+            <!-- Thống kê công việc -->
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-3">
+
+                    <div class="card border-0 shadow-sm">
+
+                        <div class="card-body">
+
+                            <small>Tổng công việc</small>
+
+                            <h3 id="totalCount"
+                                class="text-primary fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card border-0 shadow-sm">
+
+                        <div class="card-body">
+
+                            <small>Đang thực hiện</small>
+
+                            <h3 id="progressCount"
+                                class="text-primary fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card border-0 shadow-sm">
+
+                        <div class="card-body">
+
+                            <small>Đang Review</small>
+
+                            <h3 id="reviewCount"
+                                class="text-warning fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-md-3">
+
+                    <div class="card border-0 shadow-sm">
+
+                        <div class="card-body">
+
+                            <small>Hoàn thành</small>
+
+                            <h3 id="doneCount"
+                                class="text-success fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Kanban Board -->
+
+            <div class="overflow-auto pb-4">
+
+                <div id="kanbanBoard"
+                     class="row flex-nowrap g-3">
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- Modal công việc -->
+
+<div class="modal fade"
+     id="issueModal"
+     tabindex="-1">
+
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+
+        <form id="issueForm"
+              class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 id="modalTitle"
+                    class="modal-title">
+
+                    Tạo công việc
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="issueId">
+
+                <div class="row g-3">
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Loại công việc
+                        </label>
+
+                        <select id="issueType"
+                                class="form-select">
+
+                            <option value="TASK">Task</option>
+
+                            <option value="BUG">Bug</option>
+
+                            <option value="STORY">Story</option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Độ ưu tiên
+                        </label>
+
+                        <select id="priority"
+                                class="form-select">
+
+                            <option value="HIGHEST">
+                                Highest
+                            </option>
+
+                            <option value="HIGH">
+                                High
+                            </option>
+
+                            <option value="MEDIUM">
+                                Medium
+                            </option>
+
+                            <option value="LOW">
+                                Low
+                            </option>
+
+                            <option value="LOWEST">
+                                Lowest
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <label class="form-label">
+                            Tiêu đề
+                        </label>
+
+                        <input id="issueTitle"
+                               class="form-control"
+                               maxlength="255"
+                               required>
+
+                    </div>
+
+                    <div class="col-12">
+
+                        <label class="form-label">
+                            Mô tả
+                        </label>
+
+                        <textarea id="description"
+                                  class="form-control"
+                                  rows="5"
+                                  maxlength="10000"></textarea>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Người thực hiện
+                        </label>
+
+                        <select id="assigneeId"
+                                class="form-select"></select>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Người Review
+                        </label>
+
+                        <select id="reviewerId"
+                                class="form-select"></select>
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Ngày bắt đầu
+                        </label>
+
+                        <input type="date"
+                               id="startDate"
+                               class="form-control">
+
+                    </div>
+
+                    <div class="col-md-6">
+
+                        <label class="form-label">
+                            Hạn hoàn thành
+                        </label>
+
+                        <input type="date"
+                               id="dueDate"
+                               class="form-control">
+
+                    </div>
+
+                </div>
+
+                <div id="formMessage"
+                     class="alert alert-danger d-none mt-3"></div>
+
+                <!-- Nhãn công việc -->
+
+                <div id="issueLabelsPanel"
+                     class="d-none mt-3">
+
+                    <hr>
+
+                    <h6 class="fw-bold">
+
+                        <i class="bi bi-tags me-1"></i>
+
+                        Nhãn công việc
+
+                    </h6>
+
+                    <div id="issueLabelList"
+                         class="mb-3"></div>
+
+                    <div id="issueLabelControls"
+                         class="input-group">
+
+                        <select id="issueLabelSelect"
+                                class="form-select"
+                                aria-label="Chọn nhãn">
+
+                            <option value="">
+                                Chọn nhãn
+                            </option>
+
+                        </select>
+
+                        <button type="button"
+                                id="addIssueLabelButton"
+                                class="btn btn-outline-primary">
+
+                            <i class="bi bi-plus-lg"></i>
+
+                            Gắn nhãn
+
+                        </button>
+
+                    </div>
+
+                    <div id="issueLabelMessage"
+                         class="alert d-none mt-2"></div>
+
+                </div>
+
+                <!-- Chi tiết công việc -->
+
+                <section id="issueDetailsPanel"
+                         class="d-none">
+
+                    <hr class="my-4">
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-4">
+
+                            <small class="text-secondary">
+                                Người tạo
+                            </small>
+
+                            <div id="detailReporter"
+                                 class="fw-semibold"></div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <small class="text-secondary">
+                                Trạng thái
+                            </small>
+
+                            <div id="detailStatus"
+                                 class="fw-semibold"></div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <small class="text-secondary">
+                                Ngày tạo
+                            </small>
+
+                            <div id="detailCreatedAt"
+                                 class="fw-semibold"></div>
+
+                        </div>
+
+                    </div>
+
+                    <div id="detailMessage"
+                         class="alert d-none"></div>
+
+                    <!-- Tài liệu đính kèm -->
+
+                    <div class="d-flex align-items-center
+                                justify-content-between mb-3">
+
+                        <h5 class="fw-bold mb-0">
+
+                            <i class="bi bi-paperclip me-2"></i>
+
+                            Tài liệu đính kèm
+
+                            <span id="attachmentCount"
+                                  class="badge text-bg-secondary">
+
+                                0
+
+                            </span>
+
+                        </h5>
+
+                    </div>
+
+                    <div id="attachmentUploadSection"
+                         class="border rounded bg-light p-3 mb-3">
+
+                        <label for="attachmentFile"
+                               class="form-label">
+
+                            Chọn tài liệu
+
+                        </label>
+
+                        <div class="input-group">
+
+                            <input type="file"
+                                   id="attachmentFile"
+                                   class="form-control"
+                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip">
+
+                            <button type="button"
+                                    id="uploadAttachmentButton"
+                                    class="btn btn-primary">
+
+                                <i class="bi bi-upload me-1"></i>
+
+                                Tải lên
+
+                            </button>
+
+                        </div>
+
+                        <small class="text-secondary">
+
+                            Dung lượng tối đa 10 MB/file.
+
+                        </small>
+
+                    </div>
+
+                    <div id="attachmentList"
+                         class="d-flex flex-column gap-2">
+
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Bình luận -->
+
+                    <h5 class="fw-bold mb-3">
+
+                        <i class="bi bi-chat-left-text me-2"></i>
+
+                        Bình luận
+
+                        <span id="commentCount"
+                              class="badge text-bg-secondary">
+
+                            0
+
+                        </span>
+
+                    </h5>
+
+                    <div id="commentList"
+                         class="d-flex flex-column gap-3 mb-4">
+
+                    </div>
+
+                    <div id="commentInputSection"
+                         class="border rounded p-3">
+
+                        <label for="commentContent"
+                               class="form-label fw-semibold">
+
+                            Thêm bình luận
+
+                        </label>
+
+                        <textarea id="commentContent"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="5000"
+                                  placeholder="Nhập nội dung bình luận..."></textarea>
+
+                        <div class="d-flex justify-content-end mt-3">
+
+                            <button type="button"
+                                    id="sendCommentButton"
+                                    class="btn btn-primary">
+
+                                <i class="bi bi-send me-1"></i>
+
+                                Gửi bình luận
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        id="deleteButton"
+                        class="btn btn-outline-danger me-auto d-none">
+
+                    <i class="bi bi-trash"></i>
+
+                    Xóa công việc
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Đóng
+
+                </button>
+
+                <button type="submit"
+                        id="saveButton"
+                        class="btn btn-primary">
+
+                    <i class="bi bi-check-lg"></i>
+
+                    Lưu công việc
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- Modal quản lý Labels -->
+
+<div class="modal fade"
+     id="labelManagerModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered
+                modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+
+                    <i class="bi bi-tags me-2"></i>
+
+                    Quản lý nhãn
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div id="labelMessage"
+                     class="alert d-none"></div>
+
+                <form id="labelForm">
+
+                    <input type="hidden"
+                           id="labelId">
+
+                    <div class="row g-3">
+
+                        <div class="col-9">
+
+                            <label for="labelName"
+                                   class="form-label">
+
+                                Tên nhãn
+
+                            </label>
+
+                            <input type="text"
+                                   id="labelName"
+                                   class="form-control"
+                                   maxlength="50"
+                                   placeholder="Ví dụ: Backend"
+                                   required>
+
+                        </div>
+
+                        <div class="col-3">
+
+                            <label for="labelColor"
+                                   class="form-label">
+
+                                Màu sắc
+
+                            </label>
+
+                            <input type="color"
+                                   id="labelColor"
+                                   class="form-control form-control-color w-100"
+                                   value="#64748b"
+                                   required>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+
+                        <button type="submit"
+                                id="saveLabelButton"
+                                class="btn btn-primary">
+
+                            Tạo nhãn
+
+                        </button>
+
+                        <button type="button"
+                                id="cancelLabelEdit"
+                                class="btn btn-outline-secondary">
+
+                            Làm mới
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <hr>
+
+                <h6 class="fw-bold">
+
+                    Danh sách nhãn
+
+                </h6>
+
+                <div id="labelList"
+                     class="list-group"></div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Đóng
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>Kanban Board | KanbanFlow</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary px-3 py-3">
+
+    <a href="/kanban.html"
+       class="navbar-brand fw-bold">
+
+        <i class="bi bi-kanban me-2"></i>
+
+        KanbanFlow
+
+    </a>
+
+    <div class="d-flex align-items-center gap-3 text-white">
+
+        <i class="bi bi-person-circle fs-4"></i>
+
+        <span id="currentUserName"></span>
+
+        <form action="/logout"
+              method="post"
+              class="m-0">
+
+            <input type="hidden"
+                   id="logoutCsrf"
+                   name="_csrf">
+
+            <button type="submit"
+                    id="logoutButton"
+                    class="btn btn-outline-light btn-sm"
+                    disabled>
+
+                <i class="bi bi-box-arrow-right"></i>
+
+                Đăng xuất
+
+            </button>
+
+        </form>
+
+    </div>
+
+</nav>
+
+<div class="container-fluid">
+
+    <div class="row">
+
+        <!-- SIDEBAR -->
+
+        <aside class="col-md-3 col-lg-2 bg-white border-end min-vh-100 p-3">
+
+            <small class="text-secondary fw-bold">
+
+                QUẢN LÝ
+
+            </small>
+
+            <div class="nav nav-pills flex-column gap-2 mt-3">
+
+                <a href="/workspaces.html"
+                   class="nav-link staff-only d-none">
+
+                    <i class="bi bi-grid me-2"></i>
+
+                    Workspaces
+
+                </a>
+
+                <a href="/projects.html"
+                   class="nav-link staff-only d-none">
+
+                    <i class="bi bi-folder me-2"></i>
+
+                    Projects
+
+                </a>
+
+                <a href="/kanban.html"
+                   class="nav-link active">
+
+                    <i class="bi bi-kanban me-2"></i>
+
+                    Kanban Board
+
+                </a>
+
+                <a href="/my-tasks.html"
+                   class="nav-link d-none"
+                   id="myTasksButton">
+
+                    <i class="bi bi-list-task me-2"></i>
+
+                    My Tasks
+
+                </a>
+
+                <a href="/users.html"
+                   class="nav-link text-dark admin-only d-none">
+
+                    <i class="bi bi-people me-2"></i>
+
+                    Users
+
+                </a>
+
+               <a href="/dashboard.html"
+   id="dashboardButton"
+   class="nav-link text-dark">
+
+    <i class="bi bi-bar-chart me-2"></i>
+    Dashboard
+
+</a>
+
+                <a href="/workspaces.html"
+                   class="nav-link admin-only d-none">
+
+                    <i class="bi bi-gear me-2"></i>
+
+                    Settings
+
+                </a>
+
+            </div>
+
+            <hr>
+
+            <small class="text-secondary">
+
+                TÀI KHOẢN
+
+            </small>
+
+            <div id="sidebarName"
+                 class="fw-bold mt-3"></div>
+
+            <div id="sidebarRole"
+                 class="text-secondary small"></div>
+
+        </aside>
+
+        <!-- NỘI DUNG CHÍNH -->
+
+        <main class="col-md-9 col-lg-10 p-4">
+
+            <div id="message"
+                 class="alert d-none"
+                 role="alert"></div>
+
+            <!-- TIÊU ĐỀ -->
+
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <div class="d-flex align-items-center flex-wrap gap-2">
+
+                        <h2 class="fw-bold mb-0">
+
+                            Kanban Board
+
+                        </h2>
+
+                        <span id="realtimeStatus"
+                              class="badge text-bg-secondary"
+                              role="status"
+                              aria-live="polite">
+
+                            ● Đang kết nối
+
+                        </span>
+
+                    </div>
+
+                    <p id="projectName"
+                       class="text-secondary mb-0">
+
+                        Chọn dự án để bắt đầu
+
+                    </p>
+
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <button type="button"
+                            id="manageLabelsButton"
+                            class="btn btn-outline-primary d-none"
+                            disabled>
+
+                        <i class="bi bi-tags me-1"></i>
+
+                        Quản lý nhãn
+
+                    </button>
+
+                    <button type="button"
+                            id="createButton"
+                            class="btn btn-primary d-none"
+                            disabled>
+
+                        <i class="bi bi-plus-lg me-1"></i>
+
+                        Tạo công việc
+
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- BỘ LỌC CÔNG VIỆC -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between
+                                align-items-center flex-wrap gap-2 mb-3">
+
+                        <h6 class="fw-bold mb-0">
+
+                            <i class="bi bi-funnel me-2"></i>
+
+                            Bộ lọc công việc
+
+                        </h6>
+
+                        <button type="button"
+                                id="clearFiltersButton"
+                                class="btn btn-outline-secondary btn-sm"
+                                disabled>
+
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                            Xóa bộ lọc
+
+                        </button>
+
+                    </div>
+
+                    <div class="row g-3">
+
+                        <!-- DỰ ÁN -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="projectSelect"
+                                   class="form-label">
+
+                                Dự án
+
+                            </label>
+
+                            <select id="projectSelect"
+                                    class="form-select">
+
+                                <option value="">
+
+                                    Chọn dự án
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- TÌM KIẾM -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="searchInput"
+                                   class="form-label">
+
+                                Tìm kiếm công việc
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text">
+
+                                    <i class="bi bi-search"></i>
+
+                                </span>
+
+                                <input type="search"
+                                       id="searchInput"
+                                       class="form-control"
+                                       placeholder="Tên hoặc mã công việc"
+                                       disabled>
+
+                            </div>
+
+                        </div>
+
+                        <!-- ĐỘ ƯU TIÊN -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="priorityFilter"
+                                   class="form-label">
+
+                                Độ ưu tiên
+
+                            </label>
+
+                            <select id="priorityFilter"
+                                    class="form-select"
+                                    disabled>
+
+                                <option value="">
+
+                                    Tất cả độ ưu tiên
+
+                                </option>
+
+                                <option value="HIGHEST">
+
+                                    Highest
+
+                                </option>
+
+                                <option value="HIGH">
+
+                                    High
+
+                                </option>
+
+                                <option value="MEDIUM">
+
+                                    Medium
+
+                                </option>
+
+                                <option value="LOW">
+
+                                    Low
+
+                                </option>
+
+                                <option value="LOWEST">
+
+                                    Lowest
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- NHÃN CÔNG VIỆC -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="labelFilter"
+                                   class="form-label">
+
+                                Nhãn công việc
+
+                            </label>
+
+                            <select id="labelFilter"
+                                    class="form-select"
+                                    disabled>
+
+                                <option value="">
+
+                                    Tất cả nhãn
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- NGƯỜI THỰC HIỆN -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="assigneeFilter"
+                                   class="form-label">
+
+                                Người thực hiện
+
+                            </label>
+
+                            <select id="assigneeFilter"
+                                    class="form-select"
+                                    disabled>
+
+                                <option value="">
+
+                                    Tất cả thành viên
+
+                                </option>
+
+                                <option value="ME">
+
+                                    Công việc của tôi
+
+                                </option>
+
+                                <option value="UNASSIGNED">
+
+                                    Chưa phân công
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <!-- DEADLINE -->
+
+                        <div class="col-md-6 col-lg-4">
+
+                            <label for="deadlineFilter"
+                                   class="form-label">
+
+                                Deadline
+
+                            </label>
+
+                            <select id="deadlineFilter"
+                                    class="form-select"
+                                    disabled>
+
+                                <option value="">
+
+                                    Tất cả thời hạn
+
+                                </option>
+
+                                <option value="OVERDUE">
+
+                                    Quá hạn
+
+                                </option>
+
+                                <option value="TODAY">
+
+                                    Đến hạn hôm nay
+
+                                </option>
+
+                                <option value="NEXT_7_DAYS">
+
+                                    Trong 7 ngày tới
+
+                                </option>
+
+                                <option value="NO_DEADLINE">
+
+                                    Chưa có deadline
+
+                                </option>
+
+                                <option value="COMPLETED">
+
+                                    Đã hoàn thành
+
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- THÔNG BÁO VIEWER -->
+
+            <div id="viewerMessage"
+                 class="alert alert-info d-none">
+
+                <i class="bi bi-eye me-2"></i>
+
+                Bạn đang sử dụng chế độ chỉ xem.
+
+            </div>
+
+            <!-- THỐNG KÊ CÔNG VIỆC -->
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-6 col-md-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <small>Tổng công việc</small>
+
+                            <h3 id="totalCount"
+                                class="text-primary fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-6 col-md-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <small>Đang thực hiện</small>
+
+                            <h3 id="progressCount"
+                                class="text-primary fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-6 col-md-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <small>Đang Review</small>
+
+                            <h3 id="reviewCount"
+                                class="text-warning fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-6 col-md-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <small>Hoàn thành</small>
+
+                            <h3 id="doneCount"
+                                class="text-success fw-bold">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- KANBAN BOARD -->
+
+            <div class="overflow-auto pb-4">
+
+                <div id="kanbanBoard"
+                     class="row flex-nowrap g-3">
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- MODAL CÔNG VIỆC -->
+
+<div class="modal fade"
+     id="issueModal"
+     tabindex="-1"
+     aria-labelledby="modalTitle"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+
+        <form id="issueForm"
+              class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 id="modalTitle"
+                    class="modal-title">
+
+                    Tạo công việc
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <input type="hidden" id="issueId">
+
+                <div class="row g-3">
+
+                    <!-- LOẠI CÔNG VIỆC -->
+
+                    <div class="col-md-6">
+
+                        <label for="issueType"
+                               class="form-label">
+
+                            Loại công việc
+
+                        </label>
+
+                        <select id="issueType"
+                                class="form-select">
+
+                            <option value="TASK">
+
+                                Task
+
+                            </option>
+
+                            <option value="BUG">
+
+                                Bug
+
+                            </option>
+
+                            <option value="STORY">
+
+                                Story
+
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- ĐỘ ƯU TIÊN -->
+
+                    <div class="col-md-6">
+
+                        <label for="priority"
+                               class="form-label">
+
+                            Độ ưu tiên
+
+                        </label>
+
+                        <select id="priority"
+                                class="form-select">
+
+                            <option value="HIGHEST">
+
+                                Highest
+
+                            </option>
+
+                            <option value="HIGH">
+
+                                High
+
+                            </option>
+
+                            <option value="MEDIUM">
+
+                                Medium
+
+                            </option>
+
+                            <option value="LOW">
+
+                                Low
+
+                            </option>
+
+                            <option value="LOWEST">
+
+                                Lowest
+
+                            </option>
+
+                        </select>
+
+                    </div>
+
+                    <!-- TIÊU ĐỀ -->
+
+                    <div class="col-12">
+
+                        <label for="issueTitle"
+                               class="form-label">
+
+                            Tiêu đề
+
+                        </label>
+
+                        <input id="issueTitle"
+                               class="form-control"
+                               maxlength="255"
+                               required>
+
+                    </div>
+
+                    <!-- MÔ TẢ -->
+
+                    <div class="col-12">
+
+                        <label for="description"
+                               class="form-label">
+
+                            Mô tả
+
+                        </label>
+
+                        <textarea id="description"
+                                  class="form-control"
+                                  rows="5"
+                                  maxlength="10000"></textarea>
+
+                    </div>
+
+                    <!-- NGƯỜI THỰC HIỆN -->
+
+                    <div class="col-md-6">
+
+                        <label for="assigneeId"
+                               class="form-label">
+
+                            Người thực hiện
+
+                        </label>
+
+                        <select id="assigneeId"
+                                class="form-select"></select>
+
+                    </div>
+
+                    <!-- NGƯỜI REVIEW -->
+
+                    <div class="col-md-6">
+
+                        <label for="reviewerId"
+                               class="form-label">
+
+                            Người Review
+
+                        </label>
+
+                        <select id="reviewerId"
+                                class="form-select"></select>
+
+                    </div>
+
+                    <!-- NGÀY BẮT ĐẦU -->
+
+                    <div class="col-md-6">
+
+                        <label for="startDate"
+                               class="form-label">
+
+                            Ngày bắt đầu
+
+                        </label>
+
+                        <input type="date"
+                               id="startDate"
+                               class="form-control">
+
+                    </div>
+
+                    <!-- HẠN HOÀN THÀNH -->
+
+                    <div class="col-md-6">
+
+                        <label for="dueDate"
+                               class="form-label">
+
+                            Hạn hoàn thành
+
+                        </label>
+
+                        <input type="date"
+                               id="dueDate"
+                               class="form-control">
+
+                    </div>
+
+                </div>
+
+                <div id="formMessage"
+                     class="alert alert-danger d-none mt-3"></div>
+
+                <!-- NHÃN CÔNG VIỆC -->
+
+                <div id="issueLabelsPanel"
+                     class="d-none mt-3">
+
+                    <hr>
+
+                    <h6 class="fw-bold">
+
+                        <i class="bi bi-tags me-1"></i>
+
+                        Nhãn công việc
+
+                    </h6>
+
+                    <div id="issueLabelList"
+                         class="mb-3"></div>
+
+                    <div id="issueLabelControls"
+                         class="input-group">
+
+                        <select id="issueLabelSelect"
+                                class="form-select"
+                                aria-label="Chọn nhãn">
+
+                            <option value="">
+
+                                Chọn nhãn
+
+                            </option>
+
+                        </select>
+
+                        <button type="button"
+                                id="addIssueLabelButton"
+                                class="btn btn-outline-primary">
+
+                            <i class="bi bi-plus-lg"></i>
+
+                            Gắn nhãn
+
+                        </button>
+
+                    </div>
+
+                    <div id="issueLabelMessage"
+                         class="alert d-none mt-2"></div>
+
+                </div>
+
+                <!-- CHI TIẾT CÔNG VIỆC -->
+
+                <section id="issueDetailsPanel"
+                         class="d-none">
+
+                    <hr class="my-4">
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-md-4">
+
+                            <small class="text-secondary">
+
+                                Người tạo
+
+                            </small>
+
+                            <div id="detailReporter"
+                                 class="fw-semibold"></div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <small class="text-secondary">
+
+                                Trạng thái
+
+                            </small>
+
+                            <div id="detailStatus"
+                                 class="fw-semibold"></div>
+
+                        </div>
+
+                        <div class="col-md-4">
+
+                            <small class="text-secondary">
+
+                                Ngày tạo
+
+                            </small>
+
+                            <div id="detailCreatedAt"
+                                 class="fw-semibold"></div>
+
+                        </div>
+
+                    </div>
+
+                    <div id="detailMessage"
+                         class="alert d-none"></div>
+
+                    <!-- TÀI LIỆU ĐÍNH KÈM -->
+
+                    <div class="d-flex align-items-center
+                                justify-content-between mb-3">
+
+                        <h5 class="fw-bold mb-0">
+
+                            <i class="bi bi-paperclip me-2"></i>
+
+                            Tài liệu đính kèm
+
+                            <span id="attachmentCount"
+                                  class="badge text-bg-secondary">
+
+                                0
+
+                            </span>
+
+                        </h5>
+
+                    </div>
+
+                    <div id="attachmentUploadSection"
+                         class="border rounded bg-light p-3 mb-3">
+
+                        <label for="attachmentFile"
+                               class="form-label">
+
+                            Chọn tài liệu
+
+                        </label>
+
+                        <div class="input-group">
+
+                            <input type="file"
+                                   id="attachmentFile"
+                                   class="form-control"
+                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.png,.jpg,.jpeg,.zip">
+
+                            <button type="button"
+                                    id="uploadAttachmentButton"
+                                    class="btn btn-outline-primary">
+
+                                <i class="bi bi-upload me-1"></i>
+
+                                Tải lên
+
+                            </button>
+
+                        </div>
+
+                        <small class="text-secondary">
+
+                            Dung lượng tối đa 10 MB.
+
+                        </small>
+
+                    </div>
+
+                    <div id="attachmentList"
+                         class="list-group mb-4"></div>
+
+                    <hr class="my-4">
+
+                    <!-- BÌNH LUẬN -->
+
+                    <h5 class="fw-bold mb-3">
+
+                        <i class="bi bi-chat-left-text me-2"></i>
+
+                        Bình luận
+
+                        <span id="commentCount"
+                              class="badge text-bg-secondary">
+
+                            0
+
+                        </span>
+
+                    </h5>
+
+                    <div id="commentList"
+                         class="mb-3"></div>
+
+                    <div id="commentInputSection"
+                         class="border rounded p-3 bg-light">
+
+                        <label for="commentContent"
+                               class="form-label">
+
+                            Nội dung bình luận
+
+                        </label>
+
+                        <textarea id="commentContent"
+                                  class="form-control mb-3"
+                                  rows="3"
+                                  maxlength="5000"
+                                  placeholder="Nhập nội dung bình luận..."></textarea>
+
+                        <button type="button"
+                                id="sendCommentButton"
+                                class="btn btn-primary">
+
+                            <i class="bi bi-send me-1"></i>
+
+                            Gửi bình luận
+
+                        </button>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        id="deleteButton"
+                        class="btn btn-outline-danger me-auto d-none">
+
+                    <i class="bi bi-trash me-1"></i>
+
+                    Xóa công việc
+
+                </button>
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Đóng
+
+                </button>
+
+                <button type="submit"
+                        id="saveButton"
+                        class="btn btn-primary">
+
+                    <i class="bi bi-check-lg me-1"></i>
+
+                    Lưu công việc
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<!-- MODAL QUẢN LÝ NHÃN -->
+
+<div class="modal fade"
+     id="labelManagerModal"
+     tabindex="-1"
+     aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered
+                modal-dialog-scrollable">
+
+        <div class="modal-content">
+
+            <div class="modal-header">
+
+                <h5 class="modal-title">
+
+                    <i class="bi bi-tags me-2"></i>
+
+                    Quản lý nhãn
+
+                </h5>
+
+                <button type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Đóng"></button>
+
+            </div>
+
+            <div class="modal-body">
+
+                <div id="labelMessage"
+                     class="alert d-none"></div>
+
+                <form id="labelForm">
+
+                    <input type="hidden" id="labelId">
+
+                    <div class="row g-3">
+
+                        <div class="col-8">
+
+                            <label for="labelName"
+                                   class="form-label">
+
+                                Tên nhãn
+
+                            </label>
+
+                            <input type="text"
+                                   id="labelName"
+                                   class="form-control"
+                                   maxlength="50"
+                                   placeholder="Nhập tên nhãn"
+                                   required>
+
+                        </div>
+
+                        <div class="col-4">
+
+                            <label for="labelColor"
+                                   class="form-label">
+
+                                Màu sắc
+
+                            </label>
+
+                            <input type="color"
+                                   id="labelColor"
+                                   class="form-control form-control-color w-100"
+                                   value="#64748b"
+                                   required>
+
+                        </div>
+
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+
+                        <button type="submit"
+                                id="saveLabelButton"
+                                class="btn btn-primary">
+
+                            <i class="bi bi-check-lg me-1"></i>
+
+                            Lưu nhãn
+
+                        </button>
+
+                        <button type="button"
+                                id="cancelLabelEdit"
+                                class="btn btn-outline-secondary d-none">
+
+                            Hủy chỉnh sửa
+
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <hr class="my-4">
+
+                <h6 class="fw-bold">
+
+                    Danh sách nhãn
+
+                </h6>
+
+                <div id="labelList"
+                     class="list-group"></div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                    Đóng
+
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- THƯ VIỆN BOOTSTRAP -->
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<!-- THƯ VIỆN KÉO THẢ -->
+
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
+
+<!-- THƯ VIỆN WEBSOCKET STOMP -->
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+
+<!-- JAVASCRIPT KANBAN -->
+
+<script src="/js/kanban.js?v=10"></script>
+
+<script src="/js/issue-details.js?v=2"></script>
+
+<script src="/js/labels.js?v=2"></script>
+
+<script src="/js/kanban-realtime.js?v=3"></script>
+
+<!-- JAVASCRIPT NOTIFICATION -->
+
+<script src="/js/notification-navbar.js?v=1"></script>
+
+<script src="/js/notifications.js?v=1"></script>
+
+</body>
+
+</html>

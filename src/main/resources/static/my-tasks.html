@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>My Tasks | KanbanFlow</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-primary px-3 py-3">
+
+    <a href="/workspaces.html"
+       class="navbar-brand fw-bold">
+
+        <i class="bi bi-kanban me-2"></i>
+        KanbanFlow
+
+    </a>
+
+    <div class="d-flex align-items-center gap-3 text-white">
+
+        <i class="bi bi-person-circle fs-4"></i>
+
+        <span id="currentUserName"></span>
+
+        <form action="/logout" method="post" class="m-0">
+
+            <input type="hidden"
+                   id="logoutCsrf"
+                   name="_csrf">
+
+            <button type="submit"
+                    id="logoutButton"
+                    class="btn btn-outline-light btn-sm"
+                    disabled>
+
+                <i class="bi bi-box-arrow-right"></i>
+                Đăng xuất
+
+            </button>
+
+        </form>
+
+    </div>
+
+</nav>
+
+<div class="container-fluid">
+
+    <div class="row">
+
+        <aside class="col-md-3 col-lg-2 bg-white border-end min-vh-100 p-3">
+
+            <small class="text-secondary fw-bold">
+                QUẢN LÝ
+            </small>
+
+            <div class="nav nav-pills flex-column gap-2 mt-3">
+
+                <a href="/workspaces.html"
+                   class="nav-link">
+
+                    <i class="bi bi-grid me-2"></i>
+                    Workspaces
+
+                </a>
+
+                <a href="/projects.html"
+                   class="nav-link">
+
+                    <i class="bi bi-folder me-2"></i>
+                    Projects
+
+                </a>
+
+                <a href="/kanban.html"
+                   class="nav-link">
+
+                    <i class="bi bi-kanban me-2"></i>
+                    Kanban Board
+
+                </a>
+
+                <a href="/my-tasks.html"
+                   class="nav-link active">
+
+                    <i class="bi bi-list-task me-2"></i>
+                    My Tasks
+
+                </a>
+
+              <a href="/dashboard.html"
+   id="dashboardButton"
+   class="nav-link text-dark">
+
+    <i class="bi bi-bar-chart me-2"></i>
+    Dashboard
+
+</a>
+
+            </div>
+
+            <hr>
+
+            <small class="text-secondary">
+                TÀI KHOẢN
+            </small>
+
+            <div id="sidebarName"
+                 class="fw-bold mt-3"></div>
+
+            <div id="sidebarRole"
+                 class="text-secondary small"></div>
+
+        </aside>
+
+        <main class="col-md-9 col-lg-10 p-4">
+
+            <div id="message"
+                 class="alert d-none"></div>
+
+            <div class="d-flex justify-content-between
+                        align-items-center flex-wrap gap-3 mb-4">
+
+                <div>
+
+                    <h2 class="fw-bold">
+                        My Tasks
+                    </h2>
+
+                    <p class="text-secondary mb-0">
+
+                        Quản lý tất cả công việc được giao cho bạn
+
+                    </p>
+
+                </div>
+
+                <button type="button"
+                        id="refreshButton"
+                        class="btn btn-outline-primary"
+                        disabled>
+
+                    <i class="bi bi-arrow-clockwise me-1"></i>
+                    Làm mới
+
+                </button>
+
+            </div>
+
+            <!-- Thống kê -->
+
+            <div class="row g-3 mb-4">
+
+                <div class="col-sm-6 col-xl-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between">
+
+                                <small class="text-secondary">
+                                    Tổng công việc
+                                </small>
+
+                                <i class="bi bi-list-task text-primary fs-5"></i>
+
+                            </div>
+
+                            <h3 id="totalCount"
+                                class="text-primary fw-bold mt-2">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between">
+
+                                <small class="text-secondary">
+                                    Đang thực hiện
+                                </small>
+
+                                <i class="bi bi-clock text-primary fs-5"></i>
+
+                            </div>
+
+                            <h3 id="progressCount"
+                                class="text-primary fw-bold mt-2">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between">
+
+                                <small class="text-secondary">
+                                    Hoàn thành
+                                </small>
+
+                                <i class="bi bi-check-circle text-success fs-5"></i>
+
+                            </div>
+
+                            <h3 id="doneCount"
+                                class="text-success fw-bold mt-2">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="col-sm-6 col-xl-3">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body">
+
+                            <div class="d-flex justify-content-between">
+
+                                <small class="text-secondary">
+                                    Quá hạn
+                                </small>
+
+                                <i class="bi bi-exclamation-circle text-danger fs-5"></i>
+
+                            </div>
+
+                            <h3 id="overdueCount"
+                                class="text-danger fw-bold mt-2">
+
+                                0
+
+                            </h3>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Tiến độ cá nhân -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between
+                                align-items-center mb-3">
+
+                        <h6 class="fw-bold mb-0">
+
+                            <i class="bi bi-graph-up me-2"></i>
+                            Tiến độ hoàn thành
+
+                        </h6>
+
+                        <span id="completionRate"
+                              class="text-success fw-bold">
+
+                            0%
+
+                        </span>
+
+                    </div>
+
+                    <div class="progress"
+                         role="progressbar"
+                         id="completionProgress"
+                         aria-label="Tiến độ hoàn thành"
+                         aria-valuenow="0"
+                         aria-valuemin="0"
+                         aria-valuemax="100">
+
+                        <div id="completionBar"
+                             class="progress-bar bg-success w-0">
+
+                        </div>
+
+                    </div>
+
+                    <small id="completionText"
+                           class="text-secondary d-block mt-2">
+
+                        Đã hoàn thành 0/0 công việc
+
+                    </small>
+
+                </div>
+
+            </div>
+
+            <!-- Bộ lọc -->
+
+            <div class="card border-0 shadow-sm mb-4">
+
+                <div class="card-body">
+
+                    <div class="d-flex justify-content-between
+                                align-items-center mb-3">
+
+                        <h6 class="fw-bold mb-0">
+
+                            <i class="bi bi-funnel me-2"></i>
+                            Bộ lọc công việc
+
+                        </h6>
+
+                        <button type="button"
+                                id="clearFiltersButton"
+                                class="btn btn-outline-secondary btn-sm">
+
+                            <i class="bi bi-arrow-counterclockwise me-1"></i>
+                            Xóa bộ lọc
+
+                        </button>
+
+                    </div>
+
+                    <div class="row g-3">
+
+                        <div class="col-12">
+
+                            <label for="searchInput"
+                                   class="form-label">
+
+                                Tìm kiếm
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text">
+
+                                    <i class="bi bi-search"></i>
+
+                                </span>
+
+                                <input type="search"
+                                       id="searchInput"
+                                       class="form-control"
+                                       placeholder="Nhập tên hoặc mã công việc">
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-md-6 col-xl-3">
+
+                            <label for="projectFilter"
+                                   class="form-label">
+
+                                Dự án
+
+                            </label>
+
+                            <select id="projectFilter"
+                                    class="form-select">
+
+                                <option value="">
+                                    Tất cả dự án
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-6 col-xl-3">
+
+                            <label for="statusFilter"
+                                   class="form-label">
+
+                                Trạng thái
+
+                            </label>
+
+                            <select id="statusFilter"
+                                    class="form-select">
+
+                                <option value="">
+                                    Tất cả trạng thái
+                                </option>
+
+                                <option value="TODO">
+                                    To Do
+                                </option>
+
+                                <option value="IN_PROGRESS">
+                                    In Progress
+                                </option>
+
+                                <option value="REVIEW">
+                                    Review
+                                </option>
+
+                                <option value="DONE">
+                                    Done
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-6 col-xl-3">
+
+                            <label for="priorityFilter"
+                                   class="form-label">
+
+                                Độ ưu tiên
+
+                            </label>
+
+                            <select id="priorityFilter"
+                                    class="form-select">
+
+                                <option value="">
+                                    Tất cả độ ưu tiên
+                                </option>
+
+                                <option value="HIGHEST">Highest</option>
+
+                                <option value="HIGH">High</option>
+
+                                <option value="MEDIUM">Medium</option>
+
+                                <option value="LOW">Low</option>
+
+                                <option value="LOWEST">Lowest</option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="col-md-6 col-xl-3">
+
+                            <label for="deadlineFilter"
+                                   class="form-label">
+
+                                Deadline
+
+                            </label>
+
+                            <select id="deadlineFilter"
+                                    class="form-select">
+
+                                <option value="">
+                                    Tất cả thời hạn
+                                </option>
+
+                                <option value="OVERDUE">
+                                    Quá hạn
+                                </option>
+
+                                <option value="TODAY">
+                                    Đến hạn hôm nay
+                                </option>
+
+                                <option value="NEXT_7_DAYS">
+                                    Trong 7 ngày tới
+                                </option>
+
+                                <option value="NO_DEADLINE">
+                                    Chưa có deadline
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Danh sách công việc -->
+
+            <div class="card border-0 shadow-sm">
+
+                <div class="card-header bg-white py-3">
+
+                    <div class="d-flex justify-content-between
+                                align-items-center">
+
+                        <h6 class="fw-bold mb-0">
+
+                            <i class="bi bi-list-ul me-2"></i>
+                            Danh sách công việc
+
+                        </h6>
+
+                        <span id="resultCount"
+                              class="badge text-bg-primary">
+
+                            0 công việc
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle mb-0">
+
+                        <thead class="table-light">
+
+                            <tr>
+
+                                <th class="ps-3">Mã công việc</th>
+
+                                <th>Tên công việc</th>
+
+                                <th>Dự án</th>
+
+                                <th>Loại</th>
+
+                                <th>Trạng thái</th>
+
+                                <th>Ưu tiên</th>
+
+                                <th>Deadline</th>
+
+                                <th>Thao tác</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="taskTableBody">
+
+                            <tr>
+
+                                <td colspan="8"
+                                    class="text-center text-secondary py-5">
+
+                                    Đang tải dữ liệu...
+
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@stomp/stompjs@7.0.0/bundles/stomp.umd.min.js"></script>
+
+<script src="/js/my-tasks.js?v=1"></script>
+
+<script src="/js/notification-navbar.js?v=1"></script>
+
+<script src="/js/notifications.js?v=1"></script>
+
+</body>
+
+</html>
