@@ -3,11 +3,13 @@ package com.kanban.project.service;
 import com.kanban.project.dto.ProjectRequest;
 import com.kanban.project.dto.ProjectResponse;
 
+import com.kanban.project.entity.IssueEntity;
 import com.kanban.project.entity.ProjectEntity;
 import com.kanban.project.entity.ProjectMemberEntity;
 import com.kanban.project.entity.UserEntity;
 import com.kanban.project.entity.WorkspaceEntity;
 
+import com.kanban.project.repository.IssueRepository;
 import com.kanban.project.repository.ProjectRepository;
 import com.kanban.project.repository.ProjectMemberRepository;
 
@@ -34,6 +36,7 @@ public class ProjectService {
     private final WorkspaceService workspaceService;
 
     private final EntityManager entityManager;
+    private final IssueRepository issueRepository;
 
     private static final Set<String> VALID_STATUS = Set.of(
         "PLANNING",
@@ -47,12 +50,14 @@ public class ProjectService {
         ProjectRepository projectRepository,
         ProjectMemberRepository memberRepository,
         WorkspaceService workspaceService,
-        EntityManager entityManager
+        EntityManager entityManager,
+        IssueRepository issueRepository
     ) {
         this.projectRepository = projectRepository;
         this.memberRepository = memberRepository;
         this.workspaceService = workspaceService;
         this.entityManager = entityManager;
+        this.issueRepository = issueRepository;
     }
 
     public UserEntity getCurrentUser() {
@@ -475,6 +480,26 @@ public class ProjectService {
 
         validateProjectLeaders(projectId, status);
 
+        // Chỉ xác nhận hoàn thành khi dự án có công việc và tất cả đã Done.
+        if ("COMPLETED".equals(status) && !"COMPLETED".equals(project.getStatus())) {
+            List<IssueEntity> tasks = issueRepository
+                .findByProject_ProjectIdOrderByPositionAscIssueIdAsc(projectId);
+
+            if (tasks.isEmpty()) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể hoàn thành dự án chưa có công việc."
+                );
+            }
+
+            if (tasks.stream().anyMatch(task -> !"DONE".equals(task.getColumn().getStatusCategory()))) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể hoàn thành dự án vì vẫn còn công việc chưa Done."
+                );
+            }
+        }
+
         project.setName(request.getName().trim());
 
         project.setDescription(request.getDescription());
@@ -497,6 +522,17 @@ public class ProjectService {
 
         ProjectEntity project =
             findActiveProject(projectId);
+
+        // Không cho xóa dự án đang thực hiện hoặc đang tạm dừng.
+        String status = project.getStatus();
+        if ("IN_PROGRESS".equals(status) || "ON_HOLD".equals(status)) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "Không thể xóa dự án đang thực hiện hoặc đang tạm dừng."
+            );
+        }
+
+        // PLANNING, COMPLETED và CANCELLED được xóa mềm, không phụ thuộc Task.
 
         project.setDeletedAt(LocalDateTime.now());
 

@@ -542,6 +542,13 @@ function renderUsers() {
 
                                 </button>
 
+                                <button type="button" class="btn btn-outline-warning btn-sm"
+                                        data-reset-password-id="${escapeHtml(user.userId)}"
+                                        data-reset-password-name="${escapeHtml(user.username)}"
+                                        title="Đặt lại mật khẩu" aria-label="Đặt lại mật khẩu">
+                                    <i class="bi bi-key"></i>
+                                </button>
+
                                 ${active ? `
 
                                     <button type="button"

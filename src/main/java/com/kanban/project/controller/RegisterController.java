@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/api/admin/users")
 public class RegisterController {
 
     private final RegisterService registerService;
@@ -33,7 +33,7 @@ public class RegisterController {
 
         return Map.of(
             "message",
-            "Đăng ký thành công. Vui lòng chờ ADMIN kích hoạt tài khoản."
+            "Tạo tài khoản thành công. Vui lòng kích hoạt tài khoản trong danh sách Users."
         );
     }
 }

@@ -21,6 +21,7 @@ public class RegisterService {
     private final UserRepository userRepository;
 
     private final PasswordEncoder passwordEncoder;
+    private final WorkspaceService workspaceService;
 
     private static final Set<String> JOB_POSITIONS = Set.of(
         "PM",
@@ -37,14 +38,18 @@ public class RegisterService {
 
     public RegisterService(
             UserRepository userRepository,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder,
+            WorkspaceService workspaceService) {
 
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.workspaceService = workspaceService;
     }
 
     @Transactional
     public void register(RegisterRequest request) {
+
+        workspaceService.requireAdmin();
 
         String username = request.getUsername()
                 .trim()

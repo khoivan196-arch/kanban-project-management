@@ -77,7 +77,7 @@ function setBusy(value) {
         button.innerHTML = `
             <span class="spinner-border
                          spinner-border-sm me-2"></span>
-            Đang đăng ký...
+            Đang tạo tài khoản...
         `;
 
     } else {
@@ -186,7 +186,7 @@ async function register(event) {
 
     try {
 
-        const response = await fetch("/api/auth/register", {
+        const response = await fetch("/api/admin/users/register", {
 
             method: "POST",
 
@@ -204,6 +204,9 @@ async function register(event) {
 
         });
 
+        if (response.redirected) {
+            throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập Admin lại.");
+        }
         let result = {};
 
         try {
@@ -224,14 +227,14 @@ async function register(event) {
                 case 400:
 
                     errorMessage =
-                        "Thông tin đăng ký không hợp lệ";
+                        "Thông tin tài khoản không hợp lệ";
 
                     break;
 
                 case 403:
 
                     errorMessage =
-                        "Phiên làm việc không hợp lệ. Vui lòng tải lại trang";
+                        "Chỉ Admin được tạo tài khoản. Vui lòng kiểm tra phiên đăng nhập.";
 
                     break;
 
@@ -252,7 +255,7 @@ async function register(event) {
                 default:
 
                     errorMessage =
-                        "Đăng ký không thành công";
+                        "Tạo tài khoản không thành công";
             }
 
             throw new Error(
@@ -263,7 +266,7 @@ async function register(event) {
         if (response.status !== 201) {
 
             throw new Error(
-                "Phản hồi đăng ký không hợp lệ"
+                "Phiên đăng nhập đã hết hạn hoặc phản hồi không hợp lệ"
             );
         }
 
@@ -272,7 +275,7 @@ async function register(event) {
         showMessage(
 
             result.message ||
-            "Đăng ký thành công. Vui lòng chờ ADMIN kích hoạt tài khoản.",
+            "Tạo tài khoản thành công. Hãy vào danh sách Users để kích hoạt.",
 
             "success"
         );
@@ -281,7 +284,7 @@ async function register(event) {
 
         $("registerButton").innerHTML = `
             <i class="bi bi-check-circle me-2"></i>
-            Đăng ký thành công
+            Tạo tài khoản thành công
         `;
 
         $("registerForm")

@@ -538,6 +538,58 @@ public class IssueService {
     // THÔNG BÁO THAY ĐỔI TRẠNG THÁI
     // =========================
 
+    private void notifyColumnMoved(
+        IssueEntity issue,
+        String oldStatus,
+        String newStatus,
+        UserEntity actor,
+        String role
+    ) {
+        Long projectId = issue.getProject().getProjectId();
+        Long actorId = actor.getUserId();
+        Set<Long> notifiedUsers = new HashSet<>();
+
+        String content = actor.getFullName()
+            + " đã chuyển công việc " + issue.getIssueKey()
+            + ": " + issue.getTitle()
+            + " sang cột " + issue.getColumn().getName() + ".";
+
+        String type = "DONE".equals(newStatus) && !Objects.equals(oldStatus, newStatus)
+            ? "ISSUE_COMPLETED"
+            : "ISSUE_MOVED";
+
+        if ("MEMBER".equals(role)) {
+            for (String recipientRole : List.of("OWNER_PM", "TEAM_LEAD")) {
+                memberRepository
+                    .findByProject_ProjectIdAndProjectRole(projectId, recipientRole)
+                    .ifPresent(member -> notifyUser(
+                        member.getUser(), issue, type, content, actorId, notifiedUsers
+                    ));
+            }
+            return;
+        }
+
+        if ("OWNER_PM".equals(role) || "TEAM_LEAD".equals(role)) {
+            UserEntity assignee = issue.getAssignee();
+            if (assignee == null || assignee.getUserId() == null) {
+                return;
+            }
+
+            boolean assigneeIsMember = memberRepository
+                .findByProject_ProjectIdAndUser_UserId(projectId, assignee.getUserId())
+                .map(member -> "MEMBER".equals(member.getProjectRole()))
+                .orElse(false);
+
+            if (assigneeIsMember) {
+                notifyUser(assignee, issue, type, content, actorId, notifiedUsers);
+            }
+            return;
+        }
+
+        // Giữ hành vi cũ cho các vai trò ngoài hai nhánh trên.
+        notifyStatusChanged(issue, oldStatus, newStatus, actor);
+    }
+
     private void notifyStatusChanged(
         IssueEntity issue,
         String oldStatus,
@@ -1045,12 +1097,7 @@ public class IssueService {
 
         if (!oldColumnId.equals(targetColumnId)) {
 
-            notifyStatusChanged(
-                issue,
-                oldStatus,
-                newStatus,
-                currentUser
-            );
+            notifyColumnMoved(issue, oldStatus, newStatus, currentUser, role);
         }
 
         // Đồng bộ Kanban Board

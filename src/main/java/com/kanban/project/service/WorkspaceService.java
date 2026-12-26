@@ -4,6 +4,7 @@ import com.kanban.project.dto.WorkspaceRequest;
 import com.kanban.project.dto.WorkspaceResponse;
 import com.kanban.project.entity.UserEntity;
 import com.kanban.project.entity.WorkspaceEntity;
+import com.kanban.project.repository.ProjectRepository;
 import com.kanban.project.repository.WorkspaceRepository;
 import com.kanban.project.repository.WorkspaceMemberRepository;
 
@@ -24,15 +25,18 @@ public class WorkspaceService {
     private final WorkspaceRepository workspaceRepository;
     private final WorkspaceMemberRepository workspaceMemberRepository;
     private final UserService userService;
+    private final ProjectRepository projectRepository;
 
     public WorkspaceService(
             WorkspaceRepository workspaceRepository,
             WorkspaceMemberRepository workspaceMemberRepository,
-            UserService userService) {
+            UserService userService,
+            ProjectRepository projectRepository) {
 
         this.workspaceRepository = workspaceRepository;
         this.workspaceMemberRepository = workspaceMemberRepository;
         this.userService = userService;
+        this.projectRepository = projectRepository;
     }
 
     // Lấy người dùng đang đăng nhập
@@ -274,6 +278,15 @@ public class WorkspaceService {
 
         WorkspaceEntity workspace =
                 findActiveWorkspace(workspaceId);
+
+        // Chỉ xóa Workspace khi không còn Project đang hiển thị (chưa bị xóa mềm).
+        if (!projectRepository
+                .findByWorkspace_WorkspaceIdAndDeletedAtIsNullAndWorkspace_DeletedAtIsNullOrderByCreatedAtDesc(workspaceId)
+                .isEmpty()) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Không thể xóa Workspace vì vẫn còn dự án. Hãy xử lý các dự án trước.");
+        }
 
         workspace.setDeletedAt(LocalDateTime.now());
 

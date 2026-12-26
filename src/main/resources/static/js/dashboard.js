@@ -1381,9 +1381,17 @@
 
             try {
 
-                currentUser = await api("/api/auth/me");
-
                 csrf = await api("/api/auth/csrf");
+
+                if (!csrf || !csrf.parameterName || !csrf.token) {
+                    throw new Error("Không thể lấy mã xác thực đăng xuất. Vui lòng tải lại trang.");
+                }
+
+                $("logoutCsrf").name = csrf.parameterName;
+                $("logoutCsrf").value = csrf.token;
+                $("logoutButton").disabled = false;
+
+                currentUser = await api("/api/auth/me");
 
                 renderCurrentUser();
 
